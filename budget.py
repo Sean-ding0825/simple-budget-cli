@@ -182,4 +182,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        # 使用者按 Ctrl+C 或輸入被中斷時正常結束；資料在每次新增/刪除時已即時存檔，不會遺失
+        print("\n已中斷並離開。")
