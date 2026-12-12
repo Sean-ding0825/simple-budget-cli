@@ -22,9 +22,15 @@ def load_data() -> list:
         return []
     try:
         with open(DATA_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except json.JSONDecodeError:
+            data = json.load(f)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        # 檔案內容損毀或編碼錯誤時，回傳空清單讓程式能繼續執行
         return []
+
+    # JSON 格式正確但最外層不是 list（例如被改成 {}），後續 append / pop 會出錯，視同損毀
+    if not isinstance(data, list):
+        return []
+    return data
 
 
 def save_data(records: list) -> None:
