@@ -109,7 +109,12 @@ def delete_expense(records: list) -> None:
 # 來源標註：[自己撰寫] 程式主進入點與指令路由
 # ==========================================
 def main() -> None:
-    records = load_data()
+    """程式主進入點：啟動時載入資料，並以迴圈顯示選單、依選擇呼叫對應功能。
+
+    所有功能共用同一份記憶體中的 records（list），
+    新增與刪除時由各功能自行呼叫 save_data() 立即存檔，因此離開時不需再另外存檔。
+    """
+    records = load_data()  # 啟動時讀取 expenses.json，檔案不存在或損毀時得到空 list
     while True:
         print("\n=== 極簡記帳小程式 ===")
         print("1. 新增消費")
@@ -117,6 +122,7 @@ def main() -> None:
         print("3. 刪除紀錄")
         print("0. 離開")
 
+        # 使用 strip() 去除前後空白，避免輸入「 1 」時被判定為無效選項
         choice = input("請選擇功能：").strip()
         if choice == "1":
             add_expense(records)
