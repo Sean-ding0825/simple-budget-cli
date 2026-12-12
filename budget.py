@@ -9,7 +9,10 @@ import json
 import os
 from datetime import datetime
 
-DATA_FILE = "expenses.json"
+# 以程式檔所在資料夾為基準存放資料檔，避免在 Spyder 等工具執行時，
+# 因「目前工作目錄」不同而把 expenses.json 存到別的地方、下次讀不到資料
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_FILE = os.path.join(BASE_DIR, "expenses.json")
 
 
 # ==========================================
