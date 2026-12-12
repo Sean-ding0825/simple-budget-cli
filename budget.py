@@ -17,23 +17,58 @@ DATA_FILE = os.path.join(BASE_DIR, "expenses.json")
 
 # ==========================================
 # 區塊一：檔案讀寫模組（負責：丁相輔）
-# 來源標註：[AI 產生後修改] 補上 JSONDecodeError 檔案損毀容錯
+# 來源標註：[AI 產生後修改] 補上 JSONDecodeError 檔案損毀容錯、損毀檔備份與欄位檢查
 # ==========================================
+def is_valid_record(r) -> bool:
+    """檢查單筆紀錄是否為含 date、item（字串）與 amount（正整數）的 dict。"""
+    return (
+        isinstance(r, dict)
+        and isinstance(r.get("date"), str)
+        and isinstance(r.get("item"), str)
+        and type(r.get("amount")) is int  # 用 type() 排除 True/False（bool 是 int 的子類別）
+        and r["amount"] > 0
+    )
+
+
+def backup_broken_file() -> str:
+    """將有問題的資料檔改名備份（檔名加上時間），避免下次存檔時把舊資料直接覆蓋掉。"""
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    backup = os.path.join(BASE_DIR, f"expenses_broken_{stamp}.json")
+    n = 1
+    while os.path.exists(backup):  # 同一秒內重複備份時加上編號，避免覆蓋前一份備份
+        backup = os.path.join(BASE_DIR, f"expenses_broken_{stamp}_{n}.json")
+        n += 1
+    os.replace(DATA_FILE, backup)
+    return os.path.basename(backup)
+
+
 def load_data() -> list:
-    """從 JSON 讀取記帳清單，若檔案不存在或格式損毀則回傳空 list。"""
+    """從 JSON 讀取記帳清單。
+
+    - 檔案不存在：回傳空 list（第一次執行）。
+    - 檔案損毀或最外層不是 list：先備份原檔並顯示警告，再回傳空 list。
+    - 部分紀錄欄位錯誤：只保留正確的紀錄，原檔備份後改寫為正確內容。
+    """
     if not os.path.exists(DATA_FILE):
         return []
     try:
         with open(DATA_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
     except (json.JSONDecodeError, UnicodeDecodeError):
-        # 檔案內容損毀或編碼錯誤時，回傳空清單讓程式能繼續執行
+        data = None  # 檔案內容損毀或編碼錯誤
+
+    # 損毀，或 JSON 格式正確但最外層不是 list（例如被改成 {}），後續 append / pop 會出錯
+    if not isinstance(data, list):
+        name = backup_broken_file()
+        print(f"[警告] 資料檔格式損毀，已備份為 {name}，本次以空白清單啟動。")
         return []
 
-    # JSON 格式正確但最外層不是 list（例如被改成 {}），後續 append / pop 會出錯，視同損毀
-    if not isinstance(data, list):
-        return []
-    return data
+    valid = [r for r in data if is_valid_record(r)]
+    if len(valid) < len(data):
+        name = backup_broken_file()
+        save_data(valid)  # 立即寫回正確的紀錄，避免沒有操作就離開時資料檔不見
+        print(f"[警告] 略過 {len(data) - len(valid)} 筆格式錯誤的紀錄，原檔已備份為 {name}。")
+    return valid
 
 
 def save_data(records: list) -> None:
